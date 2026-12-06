@@ -4,7 +4,7 @@ exports.handler = async (event) => {
   }
 
   const SECRET = process.env.TRIGGER_SECRET;
-  const GH_TOKEN = process.env.GITHUB_PAT;
+  const GH_TOKEN = process.env.GITHUN_PAT_2 || process.env.GITHUB_PAT;
 
   // Validar secret
   let body;

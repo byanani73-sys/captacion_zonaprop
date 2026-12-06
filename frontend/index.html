@@ -1130,17 +1130,19 @@ document.getElementById("btnActualizar").addEventListener("click", async functio
         btnSpinner(btn, " Corriendo… 0s");
         startPolling(btn);
       } else {
-        btn.innerHTML = "✓ Scraper iniciado";
+        btn.innerHTML = "✓ Iniciado (tarda ~20 min)";
         btn.disabled = false;
-        setTimeout(() => btnReset(btn), 4000);
+        setTimeout(() => btnReset(btn), 6000);
       }
     } else {
-      btn.innerHTML = "✗ " + (json.error || "Error");
+      const detail = json.detail ? ": " + json.detail.slice(0, 60) : "";
+      btn.innerHTML = "✗ " + (json.error || "Error") + detail;
       btn.disabled = false;
-      setTimeout(() => btnReset(btn), 3000);
+      console.error("trigger-scraper error:", json);
+      setTimeout(() => btnReset(btn), 5000);
     }
   } catch (err) {
-    btn.innerHTML = "✗ Error";
+    btn.innerHTML = "✗ Sin conexión";
     btn.disabled = false;
     console.error("trigger-scraper:", err);
     setTimeout(() => btnReset(btn), 3000);

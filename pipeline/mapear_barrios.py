@@ -49,11 +49,18 @@ MAPEO_BARRIOS = {
     "Once":                 ["Once", "Once, Capital Federal"],
     "Congreso":             ["Congreso", "Congreso, Capital Federal"],
     "Balvanera":            ["Balvanera", "Balvanera, Capital Federal"],
+    "Abasto":               ["Abasto", "Abasto, Capital Federal"],
     "Parque Patricios":     ["Parque Patricios", "Parque Patricios, Capital Federal"],
     "Barracas / La Boca":   ["Barracas", "La Boca", "Barracas, Capital Federal", "La Boca, Capital Federal"],
     "Mataderos":            ["Mataderos", "Na\u00f3n", "Mataderos, Capital Federal"],
     "Agron\u00f3mia":       ["Agronom\u00eda", "Agronom\u00eda, Capital Federal"],
-    "Otros":                ["Liniers", "Liniers, Capital Federal", "Monte Castro", "Monte Castro, Capital Federal", "Parque Avellaneda", "Parque Avellaneda, Capital Federal", "Parque Chacabuco", "Parque Chacabuco, Capital Federal", "Pompeya", "Pompeya, Capital Federal", "Versalles", "Versalles, Capital Federal", "Villa Luro", "Villa Luro, Capital Federal", "Villa Lugano", "Villa Lugano, Capital Federal", "Villa Real", "Villa Real, Capital Federal", "Villa Riachuelo", "Villa Riachuelo, Capital Federal", "Villa Soldati", "Villa Soldati, Capital Federal", "Velez Sarsfield", "Velez Sarsfield, Capital Federal", "Villa Pueyrred\u00f3n", "Villa Pueyrred\u00f3n, Capital Federal", "Villa General Mitre", "Villa General Mitre, Capital Federal", "Otro", "Otros"],
+    "Parque Avellaneda":    ["Parque Avellaneda", "Parque Avellaneda, Capital Federal"],
+    "Villa Luro":           ["Villa Luro", "Villa Luro, Capital Federal"],
+    "Liniers":              ["Liniers", "Liniers, Capital Federal"],
+    "Villa Pueyrred\u00f3n": ["Villa Pueyrred\u00f3n", "Villa Pueyrred\u00f3n, Capital Federal"],
+    "Rawson":               ["Rawson", "Rawson, Capital Federal", "Villa Rawson", "General Rawson"],
+    "Barrio Ingl\u00e9s":   ["Barrio Ingl\u00e9s", "Barrio Ingles", "Barrio Ingl\u00e9s, Capital Federal"],
+    "Otros":                ["Monte Castro", "Monte Castro, Capital Federal", "Parque Chacabuco", "Parque Chacabuco, Capital Federal", "Pompeya", "Pompeya, Capital Federal", "Versalles", "Versalles, Capital Federal", "Villa Lugano", "Villa Lugano, Capital Federal", "Villa Real", "Villa Real, Capital Federal", "Villa Riachuelo", "Villa Riachuelo, Capital Federal", "Villa Soldati", "Villa Soldati, Capital Federal", "Velez Sarsfield", "Velez Sarsfield, Capital Federal", "Villa General Mitre", "Villa General Mitre, Capital Federal", "Otro", "Otros"],
 }
 
 ORDEN_BARRIOS = [
@@ -65,8 +72,11 @@ ORDEN_BARRIOS = [
     "Almagro", "Chacarita", "Flores", "San Telmo", "Boedo",
     "Villa Devoto", "Retiro", "Puerto Madero", "Centro / Microcentro",
     "Tribunales", "Monserrat", "La Paternal", "Parque Chas", "Floresta",
-    "San Crist\u00f3bal", "Once", "Congreso", "Balvanera", "Parque Patricios",
-    "Barracas / La Boca", "Mataderos", "Agron\u00f3mia", "Otros",
+    "San Crist\u00f3bal", "Once", "Congreso", "Balvanera", "Abasto", "Parque Patricios",
+    "Barracas / La Boca", "Mataderos", "Agron\u00f3mia",
+    "Parque Avellaneda", "Villa Luro", "Liniers", "Villa Pueyrred\u00f3n",
+    "Rawson", "Barrio Ingl\u00e9s",
+    "Otros",
 ]
 
 # Indice de orden (1-based)
