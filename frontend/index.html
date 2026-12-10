@@ -898,7 +898,20 @@ td.col-ver a:hover { background: #2563eb; color: #fff; }
     </select>
   </div>
 
-  <label class="checkbox-group"><input type="checkbox" id="filterNuevos"> Solo nuevos</label>
+  <label class="checkbox-group" style="gap:6px">
+    <span>Recientes:</span>
+    <select id="filterNuevos" style="font-size:.9rem;padding:2px 4px;border-radius:4px;border:1px solid #ccc">
+      <option value="0">Todos</option>
+      <option value="1">Hoy</option>
+      <option value="2">2 días</option>
+      <option value="3">3 días</option>
+      <option value="4">4 días</option>
+      <option value="5">5 días</option>
+      <option value="7">7 días</option>
+      <option value="10">10 días</option>
+      <option value="15">15 días</option>
+    </select>
+  </label>
   <label class="checkbox-group"><input type="checkbox" id="filterBaja"> Solo baja de precio</label>
   <label class="checkbox-group"><input type="checkbox" id="filterExcluidas"> Mostrar excluidas</label>
 
@@ -1409,7 +1422,7 @@ function updateFilterCount() {
   let n = 0;
   if (document.querySelectorAll('[name="filterBarrio"]:checked').length > 0) n++;
   if (document.querySelectorAll('[name="filterEstado"]:checked').length > 0) n++;
-  if (document.getElementById("filterNuevos").checked) n++;
+  if (parseInt(document.getElementById("filterNuevos").value, 10) > 0) n++;
   if (document.getElementById("filterBaja").checked) n++;
   if (parsePriceInput(document.getElementById("precioMin").value)) n++;
   if (parsePriceInput(document.getElementById("precioMax").value)) n++;
@@ -1521,7 +1534,7 @@ function formatPriceInput(el) {
 function applyFilters() {
   const barriosSel      = new Set([...document.querySelectorAll('[name="filterBarrio"]:checked')].map(c => c.value));
   const estadosSel      = new Set([...document.querySelectorAll('[name="filterEstado"]:checked')].map(c => c.value));
-  const soloNuevos      = document.getElementById("filterNuevos").checked;
+  const diasNuevos      = parseInt(document.getElementById("filterNuevos").value, 10);
   const soloBaja        = document.getElementById("filterBaja").checked;
   const mostrarExcluidas = document.getElementById("filterExcluidas").checked;
   const precioMin  = parsePriceInput(document.getElementById("precioMin").value);
@@ -1535,7 +1548,11 @@ function applyFilters() {
     if (!mostrarExcluidas && d.excluida) return false;
     if (barriosSel.size > 0 && !barriosSel.has(d.barrio_simple)) return false;
     if (estadosSel.size > 0 && !estadosSel.has(d.estado)) return false;
-    if (soloNuevos && !d.es_nuevo) return false;
+    if (diasNuevos > 0) {
+      if (!d.fecha_ingreso) return false;
+      const corte = new Date(); corte.setDate(corte.getDate() - diasNuevos); corte.setHours(0,0,0,0);
+      if (new Date(d.fecha_ingreso) < corte) return false;
+    }
     if (soloBaja   && !d.bajo_precio) return false;
     if (precioMin !== null && d.precio < precioMin) return false;
     if (precioMax !== null && d.precio > precioMax) return false;
