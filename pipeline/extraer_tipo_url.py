@@ -2,15 +2,16 @@
 Extrae tipo_operacion y tipo_propiedad del slug de la URL de cada propiedad
 y los guarda en SQLite. No requiere Playwright ni acceso a internet.
 
-El slug tiene 8 caracteres fijos:
-  Posición 0-1: operación  (al=Alquiler, ve=Venta, te=Alquiler Temporario)
-  Posición 2-3: "cl"       (clasificado — siempre igual)
-  Posición 4-5: tipo       (ap=Depto, ph=PH, ca=Casa, ga=Cochera, ...)
-  Posición 6-7: zona       (pa=CABA — siempre igual en nuestro scraper)
+Formato de URL:
+  https://www.zonaprop.com.ar/propiedades/clasificado/XXXXXXXX-...
+  Slug de 8 caracteres:
+    pos 0-1 : operación  (ve=Venta, al=Alquiler, te=Alquiler Temporario)
+    pos 2-3 : "cl"       (siempre fijo, ignorar)
+    pos 4-7 : tipo       (appa=Departamento, phpa=PH, capa=Casa, ...)
 
 Uso:
   python pipeline/extraer_tipo_url.py
-  python pipeline/extraer_tipo_url.py --dry-run   # solo muestra distribución, no escribe
+  python pipeline/extraer_tipo_url.py --dry-run
 """
 
 import argparse
@@ -23,27 +24,27 @@ import sqlite3
 DB_PATH = "data/zonaprop.db"
 
 TIPO_OPERACION = {
-    "al": "Alquiler",
     "ve": "Venta",
+    "al": "Alquiler",
     "te": "Alquiler Temporario",
 }
 
+# Clave: posiciones 4-7 del slug (4 caracteres)
 TIPO_PROPIEDAD = {
-    "ap": "Departamento",
-    "ed": "Departamento",       # edificio/departamento (mismo tipo)
-    "ph": "PH",
-    "qv": "PH",                 # "PH tipo casa / quinta-villa"
-    "ca": "Casa",
-    "ga": "Cochera",
-    "tr": "Terreno",
-    "oc": "Oficina",
-    "lc": "Local Comercial",
-    "bg": "Galpón",
-    "de": "Depósito",
-    "co": "Consultorio",
-    "bn": "Bóveda",
-    "fc": "Fondo de Comercio",
-    "ht": "Hotel",
+    "appa": "Departamento",
+    "phpa": "PH",
+    "copa": "Consultorio",
+    "capa": "Casa",
+    "ocpa": "Oficina",
+    "fcpa": "Fondo de Comercio",
+    "gapa": "Cochera",
+    "trpa": "Terreno",
+    "edpa": "Edificio",
+    "lcpa": "Local Comercial",
+    "bgpa": "Galpón",
+    "bnpa": "Bóveda",
+    "depa": "Depósito",
+    "htpa": "Hotel",
 }
 
 
@@ -53,13 +54,15 @@ TIPO_PROPIEDAD = {
 def parsear_slug(url: str) -> tuple[str | None, str | None]:
     """
     Extrae (tipo_operacion, tipo_propiedad) del slug de la URL.
-    Devuelve (None, None) si la URL no tiene el formato esperado.
 
     Ejemplo:
-      'https://...//clasificado/alclappa-departamento...'
-      slug = 'alclappa'
-      ops  = 'al' → 'Alquiler'
-      tipo = 'ap' → 'Departamento'
+      'https://.../clasificado/veclappa-departamento-3-ambientes...'
+      slug     = 'veclappa'
+      ops_code = 've'  → 'Venta'
+      tip_code = 'appa' → 'Departamento'
+
+    Devuelve (None, None) si la URL no tiene el formato esperado.
+    Si el código de tipo no está en la tabla devuelve tipo = 'Otro'.
     """
     if not url:
         return None, None
@@ -68,12 +71,12 @@ def parsear_slug(url: str) -> tuple[str | None, str | None]:
     if not m:
         return None, None
 
-    slug = m.group(1)
-    ops_code  = slug[0:2]
-    tipo_code = slug[4:6]
+    slug     = m.group(1)
+    ops_code = slug[0:2]   # posiciones 1-2: operación
+    tip_code = slug[4:8]   # posiciones 5-8: tipo de propiedad
 
     ops  = TIPO_OPERACION.get(ops_code)
-    tipo = TIPO_PROPIEDAD.get(tipo_code)
+    tipo = TIPO_PROPIEDAD.get(tip_code, "Otro")
 
     return ops, tipo
 
@@ -84,15 +87,10 @@ def parsear_slug(url: str) -> tuple[str | None, str | None]:
 def init_db(conn: sqlite3.Connection) -> None:
     """Agrega columnas nuevas si no existen."""
     cols = {row[1] for row in conn.execute("PRAGMA table_info(propiedades)")}
-
-    if "tipo_operacion" not in cols:
-        conn.execute("ALTER TABLE propiedades ADD COLUMN tipo_operacion TEXT")
-        print("  → Columna tipo_operacion agregada")
-
-    if "tipo_propiedad" not in cols:
-        conn.execute("ALTER TABLE propiedades ADD COLUMN tipo_propiedad TEXT")
-        print("  → Columna tipo_propiedad agregada")
-
+    for col in ("tipo_operacion", "tipo_propiedad"):
+        if col not in cols:
+            conn.execute(f"ALTER TABLE propiedades ADD COLUMN {col} TEXT")
+            print(f"  → Columna {col} agregada")
     conn.commit()
 
 
@@ -112,24 +110,21 @@ def main(dry_run: bool = False) -> None:
     total = len(rows)
     print(f"Registros a procesar: {total}\n")
 
-    actualizados    = 0
+    updates         = []
     sin_match       = 0
     stats_operacion = {}
     stats_tipo      = {}
 
-    updates = []
     for id_zp, url in rows:
         ops, tipo = parsear_slug(url)
 
-        if ops is None and tipo is None:
+        if ops is None:   # URL sin slug reconocible
             sin_match += 1
             continue
 
-        stats_operacion[ops or "?"]  = stats_operacion.get(ops or "?", 0) + 1
-        stats_tipo[tipo or "?"]      = stats_tipo.get(tipo or "?", 0) + 1
-
+        stats_operacion[ops]  = stats_operacion.get(ops, 0) + 1
+        stats_tipo[tipo]      = stats_tipo.get(tipo, 0) + 1
         updates.append((ops, tipo, id_zp))
-        actualizados += 1
 
     if not dry_run:
         conn.executemany(
@@ -137,20 +132,19 @@ def main(dry_run: bool = False) -> None:
             updates,
         )
         conn.commit()
-        print(f"Escritos {actualizados} registros en la DB.")
+        print(f"Escritos {len(updates)} registros en la DB.")
     else:
-        print(f"[dry-run] Se escribirían {actualizados} registros.")
+        print(f"[dry-run] Se escribirían {len(updates)} registros.")
 
     conn.close()
 
-    # --- Distribución ---
     print()
     print("=" * 45)
     print("TIPO DE OPERACIÓN")
     print("=" * 45)
     for k, v in sorted(stats_operacion.items(), key=lambda x: -x[1]):
         bar = "█" * (v * 30 // max(stats_operacion.values()))
-        print(f"  {k:<22} {v:>5}  {bar}")
+        print(f"  {k:<25} {v:>5}  {bar}")
 
     print()
     print("=" * 45)
@@ -158,14 +152,14 @@ def main(dry_run: bool = False) -> None:
     print("=" * 45)
     for k, v in sorted(stats_tipo.items(), key=lambda x: -x[1]):
         bar = "█" * (v * 30 // max(stats_tipo.values()))
-        print(f"  {k:<22} {v:>5}  {bar}")
+        print(f"  {k:<25} {v:>5}  {bar}")
 
     if sin_match:
         print()
-        print(f"  Sin match (slug no reconocido): {sin_match}")
+        print(f"  Sin match (slug no reconocible): {sin_match}")
 
     print()
-    print(f"Total procesados: {actualizados + sin_match} / {total}")
+    print(f"Total procesados: {len(updates) + sin_match} / {total}")
 
 
 def parse_args():
@@ -173,8 +167,7 @@ def parse_args():
         description="Extrae tipo_operacion y tipo_propiedad del slug de la URL"
     )
     parser.add_argument(
-        "--dry-run",
-        action="store_true",
+        "--dry-run", action="store_true",
         help="Solo muestra la distribución sin escribir en la DB",
     )
     return parser.parse_args()
